@@ -4,6 +4,8 @@ import { resolveCallableUpstreamUrl } from "@/lib/firebase/callable-urls";
 import { getTrustedClientIp } from "@/lib/security/client-ip";
 import { rateLimitTake } from "@/lib/security/rate-limit";
 
+export const maxDuration = 120;
+
 /**
  * Allowlist of existing Cloud Functions callables used by the Flutter/web apps.
  * Do not add Admin/secret endpoints here.
@@ -28,6 +30,7 @@ const ALLOWED_CALLABLES = new Set([
   "createPayPalProAccessOrder",
   "finalizePayPalProAccessOrder",
   "mergeGuestProfileOnLogin",
+  "extractTextFromImage",
   // Studiely web-only functions (codebase: studiely-web — deploy from studiely_web/functions)
   "getWebTrialStatus",
   "bootstrapWebTrial",
@@ -65,9 +68,14 @@ const CALLABLE_HOURLY_LIMITS: Record<string, number> = {
   callOpenAIGuest: 40,
   consumeWebTrial: 40,
   sendPasswordReset: 15,
+  extractTextFromImage: 20,
 };
 
 const DEFAULT_CALLABLE_HOURLY_LIMIT = 60;
+
+/** Existing callables stay at 400,000 chars. OCR needs a separate base64 budget. */
+const DEFAULT_CALLABLE_BODY_CHARS = 400_000;
+const OCR_CALLABLE_BODY_CHARS = 14_500_000;
 
 function callableRateLimitKey(
   name: string,
@@ -111,7 +119,11 @@ export async function POST(request: Request, context: RouteContext) {
   let body: unknown;
   try {
     const text = await request.text();
-    if (text.length > 400_000) {
+    const maxChars =
+      name === "extractTextFromImage"
+        ? OCR_CALLABLE_BODY_CHARS
+        : DEFAULT_CALLABLE_BODY_CHARS;
+    if (text.length > maxChars) {
       return NextResponse.json(
         { error: { message: "Request too large", status: "INVALID_ARGUMENT" } },
         { status: 413 },

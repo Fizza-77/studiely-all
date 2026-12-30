@@ -90,3 +90,43 @@ export async function callCallableWithHttp<
 
   return json.result as TResult;
 }
+
+export type ExtractTextFromImageResult = {
+  text?: string;
+  fullText?: string;
+  confidence?: number;
+  pageCount?: number;
+  engine?: string;
+  fallbackUsed?: boolean;
+};
+
+/** OCR callable helper. Browser → same-origin proxy → extractTextFromImage. */
+export async function extractTextFromImage(input: {
+  imageBase64: string;
+  mimeType: string;
+  filename: string;
+  deviceId?: string;
+  sessionId?: string;
+  guest?: boolean;
+}): Promise<ExtractTextFromImageResult> {
+  return callFunction<
+    {
+      imageBase64: string;
+      mimeType: string;
+      filename: string;
+      deviceId?: string;
+      sessionId?: string;
+    },
+    ExtractTextFromImageResult
+  >(
+    "extractTextFromImage",
+    {
+      imageBase64: input.imageBase64,
+      mimeType: input.mimeType,
+      filename: input.filename,
+      ...(input.deviceId ? { deviceId: input.deviceId } : {}),
+      ...(input.sessionId ? { sessionId: input.sessionId } : {}),
+    },
+    { requireAuth: input.guest !== true },
+  );
+}

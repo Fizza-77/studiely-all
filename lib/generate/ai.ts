@@ -25,6 +25,8 @@ export type GenerateParams = {
   age?: string;
   programmeComponent?: string | null;
   courseLevel?: string | null;
+  /** Optional OCR/source material. Ignored when absent so topic-only generation stays unchanged. */
+  sourceText?: string;
 };
 
 /**

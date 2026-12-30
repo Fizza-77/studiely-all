@@ -15,6 +15,7 @@ import { useRouter, useParams, useSearchParams } from "next/navigation";
 import { AppShell } from "@/components/layout/app-shell";
 import { DataConsentGate } from "@/components/auth/data-consent-gate";
 import { GuestUpgradeDialog, type GuestUpgradeReason } from "@/components/auth/guest-upgrade-dialog";
+import { OcrExtractPanel } from "@/components/generate/ocr-extract-panel";
 import {
   GenerateStickySidebar,
   type GenerateTip,
@@ -582,6 +583,7 @@ function GenerateInner() {
   const [customSubject, setCustomSubject] = useState("");
   const [subjectQuery, setSubjectQuery] = useState("");
   const [topic, setTopic] = useState(() => prefillTopic);
+  const [ocrSourceText, setOcrSourceText] = useState("");
   const [studyMode, setStudyMode] = useState(initialMode);
   const [difficulty, setDifficulty] = useState<Difficulty>(() =>
     prefillDifficulty === "Easy" ||
@@ -949,6 +951,10 @@ function GenerateInner() {
           includeCommonMistakes:
             studyMode === "Exam Focus" ? includeCommonMistakes : false,
           age,
+          ...(ocrSourceText.trim() &&
+          (studyMode === "Summary Notes" || studyMode === "Flashcards")
+            ? { sourceText: ocrSourceText.trim() }
+            : {}),
         },
         { guest: isGuest || !user },
       );
@@ -1833,6 +1839,13 @@ function GenerateInner() {
                   </p>
                 </div>
               </section>
+
+              <OcrExtractPanel
+                guest={isGuest || !user}
+                disabled={busy}
+                sourceText={ocrSourceText}
+                onSourceTextChange={setOcrSourceText}
+              />
 
               <section
                 className="rounded-[28px] border border-[#E8E6F0] bg-white p-5 shadow-[0_8px_24px_rgba(17,24,39,0.04)] sm:p-6"
