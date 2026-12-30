@@ -8,7 +8,7 @@ const LIME = "#E8FF2F";
 const PURPLE = "#4F35F2";
 
 const STATS = [
-  { n: "5", suf: "K+", label: "STUDENTS" },
+  { n: "30", suf: "K+", label: "STUDENTS" },
   { n: "75", suf: "%", label: "BETTER GRADES" },
   { n: "3", suf: "x", label: "FASTER REVISION" },
   { n: "4.8", suf: "", label: "APP RATING" },
@@ -50,7 +50,6 @@ interface HowItWorksSectionProps {
 
 export const HowItWorksSection = ({ sectionRef }: HowItWorksSectionProps) => (
   <section
-    id="how-it-works"
     ref={sectionRef}
     className="bg-bg-base pb-[clamp(1.75rem,4vw,3rem)] pt-0"
   >

@@ -3,10 +3,8 @@ import { Great_Vibes, Hanken_Grotesk, Inter, Manrope, Montserrat, Plus_Jakarta_S
 import "./globals.css";
 import { DEFAULT_OG_IMAGE_PATH, SITE_URL } from "@/lib/site";
 import { CookieConsentBannerClient } from "@/components/CookieConsentBannerClient";
+import { DeferredSiteChrome } from "@/components/DeferredSiteChrome";
 import { GoogleAnalytics } from "@/components/GoogleAnalytics";
-import { OfflineScreen } from "@/components/offline/OfflineScreen";
-import { PwaRegister } from "@/components/PwaRegister";
-import { SiteInteractions } from "@/components/SiteInteractions";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -54,10 +52,8 @@ export const viewport: Viewport = {
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: {
-    default: "Studiely — AI Study App for GCSE, IB, SAT & All Curricula",
-    template: "%s | Studiely",
-  },
+  // Plain string (no template) — subject seoTitles already end with "| Studiely".
+  title: "Studiely — AI Study App for GCSE, IB, SAT & All Curricula",
   description:
     "Generate summary notes, flashcards, quizzes and exam practice " +
     "aligned to your exact curriculum and exam board. " +
@@ -168,11 +164,15 @@ export default function RootLayout({
           name="facebook-domain-verification"
           content="ixoxjly0raima1favd2auxjangpbg5"
         />
+        <meta
+          name="google-adsense-account"
+          content="ca-pub-8561023104814029"
+        />
+        {/* gtag loads only after cookie consent — see GoogleAnalytics / CookieConsentBanner */}
       </head>
       <body className="site-funky antialiased font-sans bg-bg-base text-body flex min-h-full flex-col">
         <GoogleAnalytics />
-        <SiteInteractions />
-        <PwaRegister />
+        <DeferredSiteChrome />
         <script
           type="application/ld+json"
           dangerouslySetInnerHTML={{
@@ -180,7 +180,6 @@ export default function RootLayout({
           }}
         />
         {children}
-        <OfflineScreen />
         <CookieConsentBannerClient />
       </body>
     </html>

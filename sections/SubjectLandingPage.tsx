@@ -8,6 +8,7 @@ import {
   linkifySubjectCopy,
   SUBJECT_FEATURE_HREFS,
   SUBJECT_TOOL_FEATURE_HREF,
+  withSubjectFeatureLinkBudget,
 } from "@/lib/curriculum/linkifySubjectCopy";
 
 const BLUE = "#4F35F2";
@@ -25,18 +26,23 @@ type Props = {
 };
 
 export function SubjectLandingPage({ content }: Props) {
-  return (
+  return withSubjectFeatureLinkBudget(() => (
     <main className="min-h-screen overflow-x-clip bg-bg-base font-jakarta">
       <Hero content={content} />
+      <WorkflowSteps content={content} />
       <Intro content={content} />
-      <CoverTopics content={content} />
-      <Support content={content} />
+      <ExtraSections content={content} />
+      {content.showCoverTopics === false ? null : (
+        <CoverTopics content={content} />
+      )}
+      {content.showSupport === false ? null : <Support content={content} />}
       <Tools content={content} />
+      <AfterToolsSections content={content} />
       <Why content={content} />
       <Faqs content={content} />
       <Cta content={content} />
     </main>
-  );
+  ));
 }
 
 function Hero({ content }: Props) {
@@ -56,6 +62,14 @@ function Hero({ content }: Props) {
               {content.heroTitle}{" "}
               <span style={{ color: BLUE }}>{content.heroHighlight}</span>
             </h1>
+
+            {content.heroIntro ? (
+              <p className="mb-4 max-w-[38rem] font-sans text-[clamp(0.95rem,1.1vw,1.05rem)] leading-relaxed text-[#5B5A6A]">
+                {linkifySubjectCopy(content.heroIntro, {
+                  className: LINK_ON_LIGHT,
+                })}
+              </p>
+            ) : null}
 
             <p className="mb-6 max-w-[38rem] font-sans text-[clamp(0.95rem,1.1vw,1.05rem)] leading-relaxed text-[#5B5A6A]">
               {linkifySubjectCopy(content.lead, { className: LINK_ON_LIGHT })}
@@ -87,21 +101,19 @@ function Hero({ content }: Props) {
           >
             <Image
               src="/hero-star.webp"
-              alt=""
+              alt="Decorative sparkle accent"
               width={180}
               height={180}
               unoptimized
-              aria-hidden
               className="pointer-events-none absolute -right-8 -top-10 z-[2] h-auto w-[clamp(5.5rem,12vw,8.5rem)] max-w-none select-none drop-shadow-[0_0_12px_rgba(255,255,255,0.45)] sm:-right-10 sm:-top-12"
               draggable={false}
             />
             <Image
               src="/learn-flower.png"
-              alt=""
+              alt="Decorative flower accent"
               width={140}
               height={140}
               unoptimized
-              aria-hidden
               className="pointer-events-none absolute -bottom-9 -left-9 z-[2] h-auto w-[clamp(5rem,12vw,8rem)] max-w-none sm:-bottom-11 sm:-left-11"
               draggable={false}
             />
@@ -128,7 +140,7 @@ function Hero({ content }: Props) {
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
                     src="/icons/notes.svg"
-                    alt=""
+                    alt={`${content.breadcrumbName} revision notes on Studiely`}
                     width={244}
                     height={276}
                     decoding="async"
@@ -144,6 +156,99 @@ function Hero({ content }: Props) {
               </div>
             </div>
           </Reveal>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function WorkflowSteps({ content }: Props) {
+  if (!content.workflowSteps?.length) return null;
+
+  return (
+    <section
+      aria-label="Study workflow"
+      className="bg-bg-base pb-[clamp(1.5rem,4vw,2.5rem)]"
+    >
+      <div className="wrap">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:gap-4">
+          {content.workflowSteps.map((step, i) => (
+            <Reveal key={step.title} delay={i * 0.05} y={20}>
+              <article
+                className="funky-card h-full rounded-[22px] bg-white px-5 py-5 shadow-[0_10px_28px_rgba(30,27,75,0.08)] sm:rounded-[24px]"
+                style={{
+                  borderTop: `4px solid ${i % 2 === 0 ? BLUE : PINK}`,
+                }}
+              >
+                <h2 className="mb-2 font-jakarta text-[1.05rem] font-extrabold text-[#1E1B4B] sm:text-[1.15rem]">
+                  {step.title}
+                </h2>
+                <p className="m-0 font-sans text-[14px] leading-relaxed text-[#5B5A6A] sm:text-[15px]">
+                  {linkifySubjectCopy(step.body, { className: LINK_ON_LIGHT })}
+                </p>
+              </article>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ExtraSections({ content }: Props) {
+  return <ContentSectionList sections={content.extraSections} />;
+}
+
+function AfterToolsSections({ content }: Props) {
+  return <ContentSectionList sections={content.afterToolsSections} />;
+}
+
+function ContentSectionList({
+  sections,
+}: {
+  sections: SubjectLandingContent["extraSections"];
+}) {
+  if (!sections?.length) return null;
+
+  return (
+    <section
+      aria-label="Subject guidance"
+      className="bg-bg-base pb-[clamp(1.5rem,4vw,2.5rem)]"
+    >
+      <div className="wrap">
+        <div className="mx-auto flex max-w-3xl flex-col gap-5">
+          {sections.map((section, i) => (
+            <Reveal key={section.title} delay={i * 0.04} y={20}>
+              <article className="rounded-[28px] bg-white px-5 py-7 shadow-[0_12px_36px_rgba(30,27,75,0.08)] sm:rounded-[32px] sm:px-9 sm:py-9">
+                <h2 className="mb-4 font-heading text-[clamp(1.35rem,2.8vw,1.9rem)] font-extrabold tracking-[-0.02em] text-[#1E1B4B]">
+                  {section.title}
+                </h2>
+                <div className="space-y-4">
+                  {section.paragraphs.map((paragraph) => (
+                    <p
+                      key={paragraph.slice(0, 48)}
+                      className="m-0 font-sans text-[15px] leading-[1.75] text-[#5B5A6A] sm:text-[16px]"
+                    >
+                      {linkifySubjectCopy(paragraph, {
+                        className: LINK_ON_LIGHT,
+                      })}
+                    </p>
+                  ))}
+                </div>
+                {section.bullets && section.bullets.length > 0 ? (
+                  <ul className="mt-5 list-disc space-y-2 pl-5 font-sans text-[15px] leading-[1.75] text-[#5B5A6A] sm:text-[16px]">
+                    {section.bullets.map((bullet) => (
+                      <li key={bullet}>
+                        {linkifySubjectCopy(bullet, {
+                          className: LINK_ON_LIGHT,
+                        })}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+              </article>
+            </Reveal>
+          ))}
         </div>
       </div>
     </section>
@@ -379,7 +484,7 @@ function Tools({ content }: Props) {
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={tool.icon}
-                        alt=""
+                        alt={`${tool.title} icon`}
                         width={40}
                         height={40}
                         className="h-8 w-8 object-contain"
@@ -459,6 +564,21 @@ function Why({ content }: Props) {
                 ))}
               </ul>
             ) : null}
+            {content.whyAfterParagraphs &&
+            content.whyAfterParagraphs.length > 0 ? (
+              <div className="mt-5 space-y-3">
+                {content.whyAfterParagraphs.map((paragraph) => (
+                  <p
+                    key={paragraph.slice(0, 40)}
+                    className="m-0 font-sans text-[14px] leading-[1.7] text-[#5B5A6A] sm:text-[15px]"
+                  >
+                    {linkifySubjectCopy(paragraph, {
+                      className: LINK_ON_LIGHT,
+                    })}
+                  </p>
+                ))}
+              </div>
+            ) : null}
           </article>
         </Reveal>
       </div>
@@ -522,11 +642,10 @@ function Cta({ content }: Props) {
             >
               <Image
                 src="/flower.webp"
-                alt=""
+                alt="Decorative flower accent"
                 width={220}
                 height={220}
                 unoptimized
-                aria-hidden
                 className="pointer-events-none absolute -bottom-6 -right-4 h-auto w-[clamp(7rem,18vw,11rem)] opacity-90 drop-shadow-[0_8px_20px_rgba(255,54,198,0.3)]"
                 draggable={false}
               />
@@ -583,11 +702,10 @@ function Cta({ content }: Props) {
             >
               <Image
                 src="/FAQ-rocket.png"
-                alt=""
+                alt="Rocket icon for getting started with Studiely"
                 width={96}
                 height={96}
                 unoptimized
-                aria-hidden
                 className="funky-icon mb-4 h-16 w-16 object-contain sm:h-20 sm:w-20"
               />
               <h3 className="mb-2 font-jakarta text-[clamp(1.2rem,2vw,1.45rem)] font-extrabold text-[#1E1B4B]">

@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
-import Head from "next/head";
 import { HomePageContent } from "@/components/HomePageContent";
 import { DEFAULT_OG_IMAGE_PATH, SITE_URL } from "@/lib/site";
 import { HeroSection } from "@/sections/HeroSection";
+import { StudySmarterSection } from "@/sections/StudySmarterSection";
 
 const webAppSchema = {
   "@context": "https://schema.org",
@@ -13,7 +13,7 @@ const webAppSchema = {
   operatingSystem: "iOS, Android, Web",
   description:
     "AI study assistant and student tools: curriculum-aligned summary notes, flashcards, " +
-    "AI learning, quizzes and exam practice for IGCSE, GCSE, IB, A-Level, SAT, HSC and more.",
+    "AI learning, quizzes and exam focus support for IGCSE, GCSE, IB, A-Level, SAT, HSC and more.",
   offers: {
     "@type": "Offer",
     price: "0",
@@ -26,10 +26,9 @@ const webAppSchema = {
     "AI summary notes",
     "Spaced-repetition flashcards",
     "Quiz generator",
-    "Exam practice with AI feedback",
+    "Exam Focus support",
     "AI tutor Nyla",
     "Mnemonics generator",
-    "Exam practice mode",
     "Study streaks and rewards",
   ],
   audience: {
@@ -43,13 +42,15 @@ const webAppSchema = {
   },
 };
 
-const homeTitle = "Studiely — AI Study Assistant, IGCSE Tutor & Exam Practice";
+const homeTitle = "AI Study Assistant, IGCSE Tutor & Exam Focus | Studiely";
 const homeDescription =
-  "Studiely is your AI study assistant for real exams: AI learning, flashcards, quizzes, and exam practice " +
-  "for IGCSE, IB, GCSE, A-Level, SAT & more. Student tools aligned to your board — start free.";
+  "Studiely is your AI study assistant for real exams: AI learning, flashcards, quizzes, and exam focus support " +
+  "for IGCSE, IB, GCSE, A-Level, SAT & more";
 
 export const metadata: Metadata = {
-  title: homeTitle,
+  title: {
+    absolute: homeTitle,
+  },
   description: homeDescription,
   openGraph: {
     title: homeTitle,
@@ -70,24 +71,23 @@ export const metadata: Metadata = {
 export default function Home() {
   return (
     <>
-      {/* Preload LCP hero image in <Head> for proper priority */}
-      <Head>
-        <link
-          rel="preload"
-          as="image"
-          href="/hero-img.webp"
-          type="image/webp"
-          fetchPriority="high"
-          crossOrigin="anonymous"
-        />
-      </Head>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{
           __html: JSON.stringify(webAppSchema),
         }}
       />
-      <HomePageContent hero={<HeroSection />} />
+      <main role="main">
+        <div className="relative bg-bg-base">
+          <div
+            className="pointer-events-none absolute left-1/2 top-[42%] z-0 aspect-square w-[min(130vw,860px)] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#E8FF2F]/28 blur-[120px]"
+            aria-hidden
+          />
+          <HeroSection />
+          <StudySmarterSection />
+        </div>
+        <HomePageContent />
+      </main>
     </>
   );
 }

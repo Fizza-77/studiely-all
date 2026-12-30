@@ -1,5 +1,7 @@
 import type { NextConfig } from "next";
 
+const EMPTY_MODULE_POLYFILL = "./lib/empty-polyfill-module.js";
+
 const nextConfig: NextConfig = {
   reactCompiler: true,
   productionBrowserSourceMaps: false,
@@ -17,25 +19,54 @@ const nextConfig: NextConfig = {
     ],
   },
   compress: true,
+  /**
+   * Drop Next's unconditional `polyfill-module` (~14 KiB legacy JS).
+   * Safe with `.browserslistrc` targeting Chrome/Edge/Firefox 111+ and Safari 16.4+.
+   */
+  turbopack: {
+    resolveAlias: {
+      "../build/polyfills/polyfill-module": EMPTY_MODULE_POLYFILL,
+      "next/dist/build/polyfills/polyfill-module": EMPTY_MODULE_POLYFILL,
+    },
+  },
+  webpack(config) {
+    config.resolve.alias = {
+      ...config.resolve.alias,
+      "../build/polyfills/polyfill-module": false,
+      "next/dist/build/polyfills/polyfill-module": false,
+    };
+    return config;
+  },
   async headers() {
     const csp = [
       "default-src 'self'",
       "base-uri 'self'",
       "object-src 'none'",
       "frame-ancestors 'self'",
-      "form-action 'self'",
+      "form-action 'self' https://checkout.stripe.com https://billing.stripe.com https://pay.stripe.com https://js.stripe.com",
       "img-src 'self' data: blob: https:",
       "font-src 'self' data: https://fonts.gstatic.com",
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
-      // Next/Firebase/Turnstile/PayPal require script flexibility; tighten further with nonces later.
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://challenges.cloudflare.com https://www.gstatic.com https://apis.google.com https://appleid.cdn-apple.com https://www.paypal.com https://www.sandbox.paypal.com",
+      // Next/Firebase/Turnstile/PayPal/Stripe require script flexibility; tighten further with nonces later.
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://www.googletagmanager.com https://www.google-analytics.com https://challenges.cloudflare.com https://www.gstatic.com https://apis.google.com https://appleid.cdn-apple.com https://js.stripe.com https://www.paypal.com https://www.sandbox.paypal.com https://securepubads.g.doubleclick.net https://pagead2.googlesyndication.com https://www.googletagservices.com https://www.google.com https://www.googleadservices.com https://tpc.googlesyndication.com https://*.googlesyndication.com https://*.doubleclick.net https://*.adtrafficquality.google",
       "connect-src 'self' https: wss:",
-      "frame-src 'self' https://challenges.cloudflare.com https://*.firebaseapp.com https://accounts.google.com https://appleid.apple.com https://www.paypal.com https://www.sandbox.paypal.com",
+      "frame-src 'self' https://challenges.cloudflare.com https://*.firebaseapp.com https://accounts.google.com https://appleid.apple.com https://js.stripe.com https://checkout.stripe.com https://billing.stripe.com https://pay.stripe.com https://hooks.stripe.com https://www.paypal.com https://www.sandbox.paypal.com https://*.doubleclick.net https://*.googlesyndication.com https://*.adtrafficquality.google https://www.google.com",
+      "media-src 'self' blob: https:",
       "worker-src 'self' blob:",
       "upgrade-insecure-requests",
     ].join("; ");
 
     return [
+      {
+        source:
+          "/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|avif|ico|woff2?|js|css)$).*)",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "private, no-cache, no-store, max-age=0, must-revalidate",
+          },
+        ],
+      },
       {
         source: "/:path*",
         headers: [
@@ -43,7 +74,7 @@ const nextConfig: NextConfig = {
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           {
             key: "Permissions-Policy",
-            value: "camera=(), microphone=(), geolocation=(), payment=(self)",
+            value: "camera=(), microphone=(), geolocation=(), payment=(self \"https://checkout.stripe.com\" \"https://billing.stripe.com\" \"https://pay.stripe.com\" \"https://js.stripe.com\")",
           },
           { key: "X-Frame-Options", value: "SAMEORIGIN" },
           {
@@ -59,6 +90,24 @@ const nextConfig: NextConfig = {
           {
             key: "Cache-Control",
             value: "public, max-age=31536000, immutable",
+          },
+        ],
+      },
+      {
+        source: "/sw.js",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
+          },
+        ],
+      },
+      {
+        source: "/manifest.webmanifest",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "no-cache, no-store, must-revalidate",
           },
         ],
       },
@@ -118,7 +167,7 @@ const nextConfig: NextConfig = {
       // Skyen Solutions / Qismat Ventures). Do not redirect it to the website policy.
       {
         source: "/legal/delete-account-and-data",
-        destination: "/privacy-policy",
+        destination: "/delete-account-and-data",
         permanent: true,
       },
       {
@@ -134,11 +183,6 @@ const nextConfig: NextConfig = {
       {
         source: "/legal/web/refund-policy",
         destination: "/refund-payments-policy",
-        permanent: true,
-      },
-      {
-        source: "/delete-account-and-data",
-        destination: "/privacy-policy",
         permanent: true,
       },
       {

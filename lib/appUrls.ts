@@ -17,12 +17,11 @@ export const STUDIELY_APP = {
   login: appPath("/login"),
   signUp: appPath("/signup"),
   library: appPath("/library"),
-  examPractice: appPath("/practice/writing"),
   notes: appPath("/generate/notes"),
   summaryNotes: appPath("/generate/notes"),
   flashcards: appPath("/generate/flashcards"),
   quiz: appPath("/generate/quiz"),
   examFocus: appPath("/generate/exam-focus"),
   nyla: appPath("/smartlink"),
-  pricing: appPath("/pricing"), // marketing pricing page (navbar + PayPal checkout)
+  pricing: appPath("/pricing"), // marketing pricing page (navbar + Stripe checkout)
 } as const;

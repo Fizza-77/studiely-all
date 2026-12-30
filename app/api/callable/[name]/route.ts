@@ -26,6 +26,7 @@ const ALLOWED_CALLABLES = new Set([
   "getWritingExamSimulationFeedback",
   "verifyAndGrantSubscription",
   "getStudyCredits",
+  "grantRewardedAdCredit",
   "getWebProPricingQuote",
   "createPayPalProAccessOrder",
   "finalizePayPalProAccessOrder",
@@ -57,6 +58,7 @@ const AUTH_REQUIRED = new Set([
   "sendVerificationOTP",
   "verifyEmailOTP",
   "sendParentConsentEmail",
+  "grantRewardedAdCredit",
 ]);
 
 const HOUR_MS = 60 * 60 * 1000;
@@ -69,6 +71,7 @@ const CALLABLE_HOURLY_LIMITS: Record<string, number> = {
   consumeWebTrial: 40,
   sendPasswordReset: 15,
   extractTextFromImage: 20,
+  grantRewardedAdCredit: 20,
 };
 
 const DEFAULT_CALLABLE_HOURLY_LIMIT = 60;

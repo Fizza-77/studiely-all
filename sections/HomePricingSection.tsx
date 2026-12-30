@@ -7,12 +7,12 @@ import { useAuth } from "@/components/providers/auth-provider";
 import { STUDIELY_APP } from "@/lib/appUrls";
 import {
   FALLBACK_QUOTE,
-  createPayPalProAccessOrder,
+  createStripeProAccessCheckout,
   getWebProPricingQuote,
-  paypalCheckoutUrls,
+  stripeCheckoutUrls,
   type PlanKey,
   type PricingQuote,
-} from "@/lib/billing/paypal";
+} from "@/lib/billing/stripe";
 
 const LIME = "#E8FF2F";
 const INDIGO = "#4F35F2";
@@ -200,6 +200,12 @@ export const HomePricingSection = ({
   const [info, setInfo] = useState<string | null>(null);
   const [freeExpanded, setFreeExpanded] = useState(false);
   const isPage = variant === "page";
+  // Allow verified and unverified signed-in students. Email verification
+  // should not block Stripe checkout (previously sent buyers in a login loop).
+  const canCheckout =
+    Boolean(user) &&
+    !user?.isAnonymous &&
+    (phase === "student" || phase === "studentUnverified");
 
   useEffect(() => {
     void getWebProPricingQuote().then(setQuote);
@@ -209,23 +215,23 @@ export const HomePricingSection = ({
     setError(null);
     setInfo(null);
 
-    if (!user) {
+    if (!canCheckout) {
       window.location.href = `${STUDIELY_APP.login}?next=${encodeURIComponent(`/pricing?plan=${planKey}`)}`;
       return;
     }
 
     setBusy(planKey);
     try {
-      const { returnUrl, cancelUrl } = paypalCheckoutUrls(
+      const { successUrl, cancelUrl } = stripeCheckoutUrls(
         window.location.origin,
       );
-      const { approvalUrl } = await createPayPalProAccessOrder({
+      const { checkoutUrl } = await createStripeProAccessCheckout({
         planKey,
-        returnUrl,
+        successUrl,
         cancelUrl,
       });
-      if (!approvalUrl) throw new Error("No PayPal approval URL returned.");
-      window.location.href = approvalUrl;
+      if (!checkoutUrl) throw new Error("No Stripe checkout URL returned.");
+      window.location.href = checkoutUrl;
     } catch (err) {
       setError(
         err instanceof Error
@@ -388,8 +394,8 @@ export const HomePricingSection = ({
           {PAID_PLANS.map((plan) => {
             const isBusy = busy === plan.planKey;
             const ctaLabel = isBusy
-              ? "Redirecting to PayPal…"
-              : user
+              ? "Redirecting to Stripe…"
+              : canCheckout
                 ? plan.cta
                 : "Sign in to buy";
 

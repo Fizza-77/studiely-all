@@ -1,5 +1,6 @@
 import type { MetadataRoute } from "next";
 import { getBlogSlugsForConfiguredSite } from "@/lib/blogs";
+import { getIbSitemapPaths } from "@/lib/curriculum/subject-pages";
 import { SITE_URL } from "@/lib/site";
 
 export const dynamic = "force-static";
@@ -1240,6 +1241,11 @@ const STATIC_PAGES: StaticEntry[] = [
     changeFrequency: "monthly",
     priority: 0.5,
   },
+  {
+    path: "/delete-account-and-data",
+    changeFrequency: "monthly",
+    priority: 0.5,
+  },
 ];
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -1252,22 +1258,39 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: page.priority,
   }));
 
-  const blogs = await getBlogSlugsForConfiguredSite();
-
-  if (!blogs?.length) {
-    return staticRoutes;
-  }
-
-  const blogEntries: MetadataRoute.Sitemap = blogs.map((b) => ({
-    url: `${SITE_URL}/blogs/${b.slug}`,
-    lastModified: b.date_modified
-      ? new Date(b.date_modified)
-      : b.date_published
-        ? new Date(b.date_published)
-        : now,
+  const ibRoutes: MetadataRoute.Sitemap = getIbSitemapPaths().map((path) => ({
+    url: `${SITE_URL}${path}`,
+    lastModified: now,
     changeFrequency: "monthly" as const,
-    priority: 0.75,
+    priority: 0.8,
   }));
 
-  return [...staticRoutes, ...blogEntries];
+  // Never block sitemap generation on a slow/unreachable Supabase — crawlers
+  // report "No HTTP response" when /sitemap.xml hangs.
+  let blogEntries: MetadataRoute.Sitemap = [];
+  try {
+    const blogs = await Promise.race([
+      getBlogSlugsForConfiguredSite(),
+      new Promise<null>((resolve) => {
+        setTimeout(() => resolve(null), 4_000);
+      }),
+    ]);
+
+    if (blogs?.length) {
+      blogEntries = blogs.map((b) => ({
+        url: `${SITE_URL}/blogs/${b.slug}`,
+        lastModified: b.date_modified
+          ? new Date(b.date_modified)
+          : b.date_published
+            ? new Date(b.date_published)
+            : now,
+        changeFrequency: "monthly" as const,
+        priority: 0.75,
+      }));
+    }
+  } catch (error) {
+    console.warn("[sitemap] Skipping blog URLs after fetch failure:", error);
+  }
+
+  return [...staticRoutes, ...ibRoutes, ...blogEntries];
 }

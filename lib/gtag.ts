@@ -1,5 +1,4 @@
-const GA_MEASUREMENT_ID = "G-MJE49N8QRH";
-const ADS_MEASUREMENT_ID = "AW-17975031252";
+export const GA_MEASUREMENT_ID = "G-MJE49N8QRH";
 
 let analyticsLoadStarted = false;
 
@@ -10,9 +9,16 @@ declare global {
   }
 }
 
-/** Load GA4 + Google Ads only after cookie consent (or prior consent in localStorage). */
-export function loadGoogleAnalytics(): void {
+function injectGtag(): void {
   if (typeof window === "undefined" || analyticsLoadStarted) return;
+  if (
+    document.querySelector(
+      `script[src*="googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}"]`,
+    )
+  ) {
+    analyticsLoadStarted = true;
+    return;
+  }
   analyticsLoadStarted = true;
 
   window.dataLayer = window.dataLayer || [];
@@ -20,11 +26,29 @@ export function loadGoogleAnalytics(): void {
     window.dataLayer?.push(args);
   };
   window.gtag("js", new Date());
-  window.gtag("config", GA_MEASUREMENT_ID);
-  window.gtag("config", ADS_MEASUREMENT_ID);
+  window.gtag("config", GA_MEASUREMENT_ID, {
+    // Defer non-critical hits so mobile LCP isn't competing with analytics.
+    send_page_view: true,
+    transport_type: "beacon",
+  });
 
   const script = document.createElement("script");
-  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   script.async = true;
+  script.src = `https://www.googletagmanager.com/gtag/js?id=${GA_MEASUREMENT_ID}`;
   document.head.appendChild(script);
+}
+
+/**
+ * Load gtag.js after cookie consent, during browser idle time so it
+ * doesn't compete with LCP / first-party JS on mobile.
+ */
+export function loadGoogleAnalytics(): void {
+  if (typeof window === "undefined" || analyticsLoadStarted) return;
+
+  const schedule =
+    typeof window.requestIdleCallback === "function"
+      ? (cb: () => void) => window.requestIdleCallback(cb, { timeout: 4_000 })
+      : (cb: () => void) => window.setTimeout(cb, 2_000);
+
+  schedule(() => injectGtag());
 }
